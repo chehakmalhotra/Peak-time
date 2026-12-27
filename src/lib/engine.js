@@ -366,3 +366,26 @@ function okMove(a) {
       (Array.isArray(a.m) && a.m.length == 4 && a.m.every((n) => Number.isInteger(n) && n >= 0 && n < 5)))
   );
 }
+
+export {
+  G,
+  NIGHTS,
+  GEAR,
+  SPOTS,
+  slotsOf,
+  newGame,
+  sum,
+  free,
+  canGig,
+  worth,
+  targets,
+  why,
+  act,
+  botMove,
+  offerSwap,
+  canSwap,
+  result,
+  answerSwap,
+  gi,
+  okMove,
+};

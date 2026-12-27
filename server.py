@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
-TYPES = {'.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript'}
+TYPES = {'.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml'}
 # Only these can be downloaded, whatever path is asked for.
 FILES = {
     '/' + os.path.relpath(os.path.join(d, f), WEB).replace(os.sep, '/')
