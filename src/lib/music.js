@@ -1,14 +1,17 @@
 // Music made in the browser: one small band per genre, playing whichever genre is hot.
-let on = false,
-  ac = null,
-  out,
-  nz,
-  hot = 0,
-  step = 0,
-  at = 0,
-  loop = 0;
+let on = false;
+let ac = null;
+let out;
+let nz;
+let hot = 0;
+let step = 0;
+let at = 0;
+let loop = 0;
+let gameVisible = false;
+
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-function setHot(g) {
+
+export function setHot(g) {
   if (g == hot) return;
   hot = g;
   if (loop && ac) {
@@ -17,10 +20,11 @@ function setHot(g) {
     hiss(ac.currentTime, 0.4, 0.22, 900, 'highpass');
   }
 }
+
 function tone(t, f, d, v, type, cut, f2, q = 0.7, cut2) {
-  const o = ac.createOscillator(),
-    g = ac.createGain(),
-    l = ac.createBiquadFilter();
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  const l = ac.createBiquadFilter();
   o.type = type;
   o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d * 0.5);
@@ -35,9 +39,10 @@ function tone(t, f, d, v, type, cut, f2, q = 0.7, cut2) {
   o.start(t);
   o.stop(t + d + 0.02);
 }
+
 function pad(t, f, d, v, cut) {
-  const g = ac.createGain(),
-    l = ac.createBiquadFilter();
+  const g = ac.createGain();
+  const l = ac.createBiquadFilter();
   l.type = 'lowpass';
   l.frequency.value = cut;
   g.gain.setValueAtTime(0.0001, t);
@@ -55,10 +60,11 @@ function pad(t, f, d, v, cut) {
   }
   l.connect(g).connect(out);
 }
+
 function hiss(t, d, v, f, type = 'highpass', q = 0.7) {
-  const n = ac.createBufferSource(),
-    g = ac.createGain(),
-    l = ac.createBiquadFilter();
+  const n = ac.createBufferSource();
+  const g = ac.createGain();
+  const l = ac.createBiquadFilter();
   n.buffer = nz;
   l.type = type;
   l.Q.value = q;
@@ -68,15 +74,18 @@ function hiss(t, d, v, f, type = 'highpass', q = 0.7) {
   n.connect(l).connect(g).connect(out);
   n.start(t, 0, d);
 }
-const kick = (t, v = 0.9, lo = 44) => tone(t, 160, 0.3, v, 'sine', 900, lo),
-  clap = (t, v = 0.35) => {
-    for (const k of [0, 0.012, 0.024]) hiss(t + k, 0.11, v * 0.6, 1500, 'bandpass', 0.9);
-  };
-const ACID = [33, 33, 45, 33, 36, 33, 33, 48, 33, 34, 33, 45, 33, 43, 36, 33],
-  TUMBI = [
-    74, 0, 74, 75, 78, 0, 75, 74, 74, 0, 79, 78, 75, 0, 74, 0, 81, 0, 79, 78, 79, 0, 78, 75, 78, 0, 75, 74,
-    75, 72, 74, 0,
-  ];
+
+const kick = (t, v = 0.9, lo = 44) => tone(t, 160, 0.3, v, 'sine', 900, lo);
+const clap = (t, v = 0.35) => {
+  for (const k of [0, 0.012, 0.024]) hiss(t + k, 0.11, v * 0.6, 1500, 'bandpass', 0.9);
+};
+
+const ACID = [33, 33, 45, 33, 36, 33, 33, 48, 33, 34, 33, 45, 33, 43, 36, 33];
+const TUMBI = [
+  74, 0, 74, 75, 78, 0, 75, 74, 74, 0, 79, 78, 75, 0, 74, 0, 81, 0, 79, 78, 79, 0, 78, 75, 78, 0, 75, 74,
+  75, 72, 74, 0,
+];
+
 const BAND = [
   {
     b: 122,
@@ -86,7 +95,7 @@ const BAND = [
         [53, 57, 60, 64],
         [50, 53, 57, 60],
         [52, 56, 59, 62],
-      ][r]; /*House: organ stabs, offbeat hats and bass*/
+      ][r];
       if (s % 4 == 0) kick(t);
       if (s % 8 == 4) clap(t);
       if (s % 4 == 2) {
@@ -104,7 +113,6 @@ const BAND = [
   {
     b: 136,
     f(s, r, t) {
-      /*Techno: hard kick, rumble, squelchy acid line, no chords*/
       if (s % 4 == 0) {
         kick(t, 1, 40);
         hiss(t, 0.02, 0.25, 3000);
@@ -120,17 +128,17 @@ const BAND = [
     b: 116,
     f(s, r, t) {
       const c = [
-          [57, 60, 64],
-          [50, 54, 57],
-          [55, 59, 62],
-          [48, 52, 55],
-        ][r],
-        m = [
-          [76, 74, 72, 71],
-          [69, 72, 74, 78],
-          [74, 71, 74, 79],
-          [76, 79, 76, 72],
-        ][r]; /*Disco: octave bass, strings, scratchy guitar*/
+        [57, 60, 64],
+        [50, 54, 57],
+        [55, 59, 62],
+        [48, 52, 55],
+      ][r];
+      const m = [
+        [76, 74, 72, 71],
+        [69, 72, 74, 78],
+        [74, 71, 74, 79],
+        [76, 79, 76, 72],
+      ][r];
       if (s % 4 == 0) kick(t, 0.8);
       if (s % 8 == 4) clap(t, 0.4);
       hiss(t, 0.03, s % 4 == 2 ? 0.16 : 0.06, 8000);
@@ -145,7 +153,6 @@ const BAND = [
   {
     b: 98,
     f(s, r, t) {
-      /*Bolly: dhol, claps, tumbi riff over a drone*/
       if ([0, 3, 6, 10, 11].includes(s)) {
         tone(t, 115, 0.3, 0.95, 'sine', 700, 58);
         hiss(t, 0.03, 0.15, 500, 'bandpass');
@@ -165,14 +172,16 @@ const BAND = [
     },
   },
 ];
+
 function beat() {
-  const g = BAND[hot],
-    s = step % 16,
-    w = 60 / g.b / 4;
+  const g = BAND[hot];
+  const s = step % 16;
+  const w = 60 / g.b / 4;
   g.f(s, Math.floor(step / 16) % 4, at + (hot == 3 && s % 2 ? w * 0.22 : 0));
   at += w;
   step++;
 }
+
 function wire() {
   out = ac.createGain();
   out.gain.value = 0.34;
@@ -181,7 +190,8 @@ function wire() {
   const d = nz.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-function play() {
+
+export function play() {
   try {
     if (!ac) {
       ac = new AudioContext();
@@ -197,17 +207,20 @@ function play() {
     }, 40);
   } catch {}
 }
-function stop() {
+
+export function stop() {
   clearInterval(loop);
   loop = 0;
 }
-function warm() {
+
+export function warm() {
   if (on && !ac) {
     play();
     stop();
   }
 }
-function blip(id) {
+
+export function blip(id) {
   if (on && ac)
     try {
       const t = ac.currentTime;
@@ -216,6 +229,24 @@ function blip(id) {
       );
     } catch {}
 }
+
+export const isSoundOn = () => on;
+export function setSoundOn(v) {
+  on = Boolean(v);
+}
+export function toggleSound() {
+  on = !on;
+  on ? play() : stop();
+  return on;
+}
+export function setGameVisible(v) {
+  gameVisible = Boolean(v);
+}
+export function unlockAudio() {
+  if (on && ac && ac.state == 'suspended') ac.resume();
+  if (on && gameVisible && !loop) play();
+}
+
 document.addEventListener('visibilitychange', () => {
-  if (ac) document.hidden ? stop() : on && !$('game').hidden && play();
+  if (ac) document.hidden ? stop() : on && gameVisible && play();
 });

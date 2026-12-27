@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#1c0510" />
     <title>Peak Time</title>
     <meta
       name="claude:search"
@@ -12,80 +13,12 @@
       href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;600;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
+    <script src="./js/mode.js"></script>
+    <script src="./js/qrcode.js"></script>
+    <script defer src="./js/app.js"></script>
+    <link rel="stylesheet" href="./assets/style.css">
   </head>
   <body>
-    <main id="start">
-      <div class="art" id="art"></div>
-      <div class="wrap">
-        <div>
-          <h1>Peak Time</h1>
-          <p style="max-width: 60ch; margin-top: 10px">
-            You’re one of a few DJs fighting over the same city. You have six nights to end up with the most
-            fans.
-          </p>
-        </div>
-        <ol class="how">
-          <li><b>Dig records</b>Grab records in four genres.</li>
-          <li><b>Make mixes</b>Take them to the studio.</li>
-          <li><b>Play gigs</b>Trade mixes for fans before someone grabs your slot.</li>
-        </ol>
-        <form id="setup">
-          <label for="nm"
-            >Your DJ name<input
-              type="text"
-              id="nm"
-              maxlength="14"
-              autocomplete="off"
-              placeholder="DJ You" /></label
-          ><button class="go" id="play">Play</button
-          ><button class="quiet" id="resume" type="button" hidden>Resume last game</button>
-        </form>
-        <div id="lobby" hidden></div>
-        <p id="net" role="status"></p>
-      </div>
-    </main>
-
-    <main id="game" hidden>
-      <header id="top">
-        <div id="stage"></div>
-        <div class="btns">
-          <button class="quiet" id="snd">Sound off</button><button class="quiet" id="help">Rules</button
-          ><button class="quiet" id="quit" hidden>Restart</button>
-        </div>
-      </header>
-      <div id="board">
-        <div id="main">
-          <ol id="order" aria-label="Turn order"></ol>
-          <section>
-            <h2>Gigs</h2>
-            <div id="gigs"></div>
-          </section>
-          <section>
-            <h2>Send your crew</h2>
-            <div id="spots"></div>
-          </section>
-        </div>
-        <aside>
-          <section>
-            <h2>Leaderboard</h2>
-            <div id="djs"></div>
-          </section>
-          <section id="logs">
-            <h2>What just happened</h2>
-            <ol id="log" aria-live="polite"></ol>
-          </section>
-        </aside>
-      </div>
-      <div id="kit"></div>
-    </main>
-    <dialog id="dlg"></dialog>
-    <script src="js/mode.js"></script>
-    <script src="js/qrcode.js"></script>
-    <script src="js/engine.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/art.js"></script>
-    <script src="js/music.js"></script>
-    <script src="js/net.js"></script>
+    <div id="app"></div>
   </body>
 </html>

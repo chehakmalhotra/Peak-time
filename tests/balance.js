@@ -1,9 +1,6 @@
 // Bots play thousands of games. Fails on an illegal move, a stuck game or an unfair seat.
 // Run: node tests/balance.js
-const fs = require('fs');
-const path = require('path');
-const rules = fs.readFileSync(path.join(__dirname, '../web/js/engine.js'), 'utf8');
-const { newGame, botMove, act, sum } = new Function(rules + '; return { newGame, botMove, act, sum };')();
+import { newGame, botMove, act, sum } from '../src/lib/engine.js';
 
 const GAMES = 3000;
 let failed = false;
