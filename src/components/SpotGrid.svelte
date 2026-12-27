@@ -10,10 +10,10 @@
   <h2>Send your crew</h2>
   <div id="spots">
     {#each SPOTS as [id, n] (id)}
-      {@const u = S.used[id] || []}
-      {@const k = slotsOf(S, id)}
-      {@const slotCount = k > 9 ? u.length + 1 : k}
-      {@const disabled = !my || Boolean(why(S, id))}
+      {const u = $derived(S.used[id] || [])}
+      {const k = $derived(slotsOf(S, id))}
+      {const slotCount = $derived(k > 9 ? u.length + 1 : k)}
+      {const disabled = $derived(!my || Boolean(why(S, id)))}
       <button
         type="button"
         class="spot"

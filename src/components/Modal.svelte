@@ -59,8 +59,8 @@
       <button type="button" class="close" data-x onclick={onClose}>Never mind</button>
 
     {:else if modal.type === 'studio'}
-      {@const cap = p.up.decks ? 4 : 3}
-      {@const n = sum(modal.pick)}
+      {const cap = $derived(p.up.decks ? 4 : 3)}
+      {const n = $derived(sum(modal.pick))}
       <h2>Studio</h2>
       <p>Pick up to {cap} records to turn into mixes. You’ve picked {n}.</p>
       <div class="opts">
@@ -145,7 +145,7 @@
       <button type="button" class="close" data-x onclick={onClose}>Never mind</button>
 
     {:else if modal.type === 'swap'}
-      {@const q = modal.sw.j != null ? S.P[modal.sw.j] : null}
+      {const q = $derived(modal.sw.j != null ? S.P[modal.sw.j] : null)}
       <h2>Swap records</h2>
       <p>Offer one record for one of theirs. You get one try per turn, and it doesn’t use up crew.</p>
       <div class="opts">
@@ -220,7 +220,7 @@
       <button type="button" class="close" data-x onclick={onClose}>Never mind</button>
 
     {:else if modal.type === 'swap-ask'}
-      {@const o = modal.offer}
+      {const o = $derived(modal.offer)}
       <h2>Swap?</h2>
       <p>
         {S.P[o.by].name} wants 1 of your {G[o.get]} records for 1 of their {G[o.give]} records.
@@ -238,9 +238,9 @@
       </div>
 
     {:else if modal.type === 'inspect'}
-      {@const q = S.P[modal.j]}
+      {const q = $derived(S.P[modal.j])}
       {#if q}
-        {@const gear = Object.keys(q.up)}
+        {const gear = $derived(Object.keys(q.up))}
         <h2>{q.name}{modal.j == me ? ' (you)' : ''}</h2>
         <p><b>{q.fans}</b> fans · <b>₹{q.cash}</b> cash · <b>{q.left}</b> of {q.crew} crew left</p>
         <div class="opts inspect">
@@ -317,8 +317,8 @@
       <button type="button" class="go" data-x onclick={onClose}>Got it</button>
 
     {:else if modal.type === 'results'}
-      {@const r = [...S.P].sort((a, b) => b.fans - a.fans || b.cash - a.cash)}
-      {@const w = me >= 0 && r[0].name === S.P[me]?.name && r[0].fans === S.P[me]?.fans}
+      {const r = $derived([...S.P].sort((a, b) => b.fans - a.fans || b.cash - a.cash))}
+      {const w = $derived(me >= 0 && r[0].name === S.P[me]?.name && r[0].fans === S.P[me]?.fans)}
       <h2>{w ? 'You own this city' : `${r[0].name} takes the city`}</h2>
       <p>Unused mixes added 1 fan each. Ties go to whoever has more cash.</p>
       <div class="opts">

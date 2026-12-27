@@ -12,11 +12,11 @@
     <h2>Leaderboard</h2>
     <div id="djs">
       {#each ranked as { q, j } (j)}
-        {@const o = (j - S.first + S.P.length) % S.P.length}
-        {@const cls = S.over ? '' : j == S.turn ? 'now' : q.left ? '' : 'out'}
-        {@const recCount = sum(q.rec)}
-        {@const mixCount = sum(q.mix)}
-        {@const ups = Object.keys(q.up)}
+        {const o = $derived((j - S.first + S.P.length) % S.P.length)}
+        {const cls = $derived(S.over ? '' : j == S.turn ? 'now' : q.left ? '' : 'out')}
+        {const recCount = $derived(sum(q.rec))}
+        {const mixCount = $derived(sum(q.mix))}
+        {const ups = $derived(Object.keys(q.up))}
         <button
           type="button"
           class="dj o{o} {cls}"

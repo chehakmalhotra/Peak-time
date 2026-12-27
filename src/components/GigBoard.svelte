@@ -9,8 +9,8 @@
   <h2>Gigs</h2>
   <div id="gigs">
     {#each S.gigs as g, i (i + ':' + g.name)}
-      {@const c = canGig(p, g)}
-      {@const ok = my && c && free(S, 'gig')}
+      {const c = $derived(canGig(p, g))}
+      {const ok = $derived(my && c && free(S, 'gig'))}
       <button
         type="button"
         class="gig {c ? 'can' : ''}"

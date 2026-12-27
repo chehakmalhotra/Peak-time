@@ -85,7 +85,7 @@
           <h2>{joined ? 'You’re in' : 'Waiting for players'}</h2>
           <ul>
             {#each room.seats as s (s.id)}
-              {@const away = host && !online.has(s.id) ? ' (away)' : ''}
+              {const away = $derived(host && !online.has(s.id) ? ' (away)' : '')}
               <li>
                 {s.name}{s.id == myId ? ' (you)' : away}
                 {#if host && s.id != myId}
