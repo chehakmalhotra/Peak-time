@@ -916,11 +916,18 @@ aside section {
   }
 }
 @media (min-width: 681px) and (max-width: 820px) and (min-height: 501px) {
+  #main h2 {
+    display: none;
+  }
   #gigs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .gig .pay {
     flex-direction: row;
+  }
+  .spot svg {
+    width: 36px;
+    height: 30px;
   }
 }
 @media (min-width: 681px) and (max-height: 700px) and (min-height: 501px) {

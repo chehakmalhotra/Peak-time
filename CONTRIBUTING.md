@@ -48,15 +48,38 @@ The game state is called `S`:
 
 ## Tests
 
+The game server itself uses only the Python standard library. Install the optional browser test dependency once:
+
+```
+python3 -m pip install -r requirements-dev.txt
+python3 -m playwright install chromium
+```
+
+### Rules and balance
+
 ```
 node tests/balance.js
 ```
 
 Bots play thousands of games, and it fails if any seat has an unfair advantage. Run it whenever you change the rules.
 
+### Solo and Wi-Fi multiplayer
+
 ```
-pip install playwright && playwright install chromium
 python3 tests/multiplayer.py
 ```
 
-Plays full games in a real browser, solo and with three people. Run it whenever you change anything else.
+Plays full games in a real browser, solo and with three people. Run it whenever you change `ui.js`, `net.js`, or `server.py`.
+
+### UI, responsiveness, and screenshots
+
+```
+python3 tests/ui.py
+python3 tests/ui.py --screenshots
+```
+
+Checks the start screen and a 5-player game across desktop (`1920x1080`, `1440x780`, `1280x640`), tablet (`720x800`), phone portrait (`390x844`, `390x760`, `390x664`), and phone landscape (`844x390`, `667x375`) at 2× pixel density. It fails on viewport overflow, clipped containers, buttons shorter than 44px, missing mobile hardening CSS, broken modals/dialogs, or console/page errors.
+
+Passing `--screenshots` writes PNGs for `1920x1080`, `390x844`, and `844x390` into `tests/screenshots/` (gitignored) so you can inspect visual alignment or attach them to a PR.
+
+For quick manual checks while editing, open `web/index.html` (or run `python3 server.py`), open browser DevTools device emulation for `1920x1080`, `390x844`, and `844x390`, and rotate between Portrait and Landscape. Always test with 5 players (4 bots) to catch narrow leaderboard crowding, and keep the host `Restart` button visible to test the widest top bar.
