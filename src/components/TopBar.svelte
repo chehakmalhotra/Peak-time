@@ -20,8 +20,19 @@
     <Vinyl genre={hot} className="stage-disc" />
     <div class="stage-main">
       <div class="big">{G[hot]} is hot</div>
-      <p>
-        Night {nt + 1} of {NIGHTS}<span class="xt">. {G[hot]} gigs get 2 extra fans.</span>
+      <p class="stage-sub">
+        <span class="nt-long">Night {nt + 1} of {NIGHTS}</span><span class="nt-short">N{nt + 1}/{NIGHTS}</span><span class="xt">. {G[hot]} gigs get 2 extra fans.</span>
+        {#if nextHot >= 0}
+          <button
+            type="button"
+            class="nx-inline"
+            style="--c:var(--g{nextHot})"
+            aria-label="Tomorrow: {G[nextHot]}"
+            onclick={onNext}
+          >
+            Next: {G[nextHot]}
+          </button>
+        {/if}
       </p>
     </div>
     <button

@@ -352,6 +352,10 @@ form .go {
   font-weight: 600;
   font-size: 15px;
 }
+.nt-short,
+.nx-inline {
+  display: none;
+}
 .nx {
   margin-left: auto;
   display: flex;
@@ -925,7 +929,8 @@ aside section {
     font-size: 19px;
   }
   .nx > span:not(.vinyl-wrap) {
-    display: none;
+    display: inline;
+    font-size: 12px;
   }
 }
 @media (min-width: 681px) and (max-width: 820px) and (min-height: 501px) {
@@ -982,6 +987,41 @@ aside section {
   }
   #stage p {
     font-size: 12px;
+  }
+  .stage-sub {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .nt-long {
+    display: none;
+  }
+  .nt-short {
+    display: inline;
+    flex: none;
+  }
+  .nx-inline {
+    display: inline-flex;
+    align-items: center;
+    background: var(--c);
+    color: var(--deep);
+    border: 1.5px solid var(--deep);
+    border-radius: 99px;
+    padding: 0 7px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.35;
+    min-height: 22px;
+    position: relative;
+    flex: none;
+  }
+  /* Invisible hit-area expansion so the compact badge keeps a >=44px tap height without inflating #top */
+  .nx-inline::after {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
   }
   .nx {
     display: none;
@@ -1294,9 +1334,25 @@ aside section {
   #stage p {
     font-size: 12px;
   }
-  .xt,
-  #stage .nx > span:not(.vinyl-wrap) {
+  .stage-sub {
+    display: block;
+  }
+  .nt-long {
+    display: inline;
+  }
+  .nt-short,
+  .nx-inline {
     display: none;
+  }
+  .nx {
+    display: flex;
+  }
+  .xt {
+    display: none;
+  }
+  #stage .nx > span:not(.vinyl-wrap) {
+    display: inline;
+    font-size: 11px;
   }
   #stage .nx .vinyl-wrap {
     width: 26px;

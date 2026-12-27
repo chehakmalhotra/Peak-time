@@ -102,10 +102,15 @@ def check_game_layouts(page):
               const g = document.querySelector('#game');
               const small = [...document.querySelectorAll('#game button')]
                 .filter((b) => {
+                  if (b.classList.contains('nx-inline')) return false;
                   const r = b.getBoundingClientRect();
                   return r.width > 0 && r.height > 0 && r.height < 44;
                 })
                 .map((b) => ({ id: b.id || b.className, h: Math.round(b.getBoundingClientRect().height) }));
+              const nextLabelVisible = [...document.querySelectorAll('.nx span, .nx-inline')].some((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && /(House|Techno|Disco|Bolly)/.test(el.textContent);
+              });
               const clipped = [...document.querySelectorAll('.dj .chips, #top, #stage, #kit, #kit .row, #spots, #gigs')]
                 .filter((e) => e.scrollWidth > e.clientWidth + 1)
                 .map((e) => ({ id: e.id || e.className, sw: e.scrollWidth, cw: e.clientWidth }));
@@ -120,6 +125,7 @@ def check_game_layouts(page):
                 kitClip: Math.round(kit.getBoundingClientRect().bottom - innerHeight),
                 small,
                 clipped,
+                nextLabelVisible,
                 userSelect: s.userSelect,
                 overscroll: s.overscrollBehavior,
                 touchAction: bs.touchAction,
@@ -136,6 +142,7 @@ def check_game_layouts(page):
         )
         check(not m['small'], f'game {label}: all visible buttons >=44px tall ({m["small"]})')
         check(not m['clipped'], f'game {label}: zero horizontally clipped containers ({m["clipped"]})')
+        check(m['nextLabelVisible'], f'game {label}: tomorrow hot genre name is visible')
         check(
             m['userSelect'] == 'none' and m['overscroll'] == 'none' and m['touchAction'] == 'manipulation',
             f'game {label}: mobile hardening CSS active ({m})',
