@@ -11,7 +11,7 @@
   import { G, NIGHTS, sum, why } from './lib/engine.js';
   import { BLANK } from './lib/helpers.js';
   import { toggleSound, unlockAudio, warm } from './lib/music.js';
-  import { IS_MULTIPLAYER, createController, load } from './lib/net.js';
+  import { IS_MULTIPLAYER, IS_ONLINE, createController, load } from './lib/net.js';
 
   let snap = $state({
     host: !IS_MULTIPLAYER,
@@ -21,6 +21,7 @@
     me: -1,
     online: new Set(['me']),
     joinLink: '',
+    code: '',
     netNote: '',
     replaced: false,
     hasSave: false,
@@ -77,6 +78,16 @@
   function handleJoin(name) {
     warm();
     ctrl.join(name);
+  }
+
+  function handleCreate(name) {
+    warm();
+    ctrl.createRoom(name);
+  }
+
+  function handleEnter(name, code) {
+    warm();
+    ctrl.enterRoom(name, code);
   }
 
   function handleToggleSound() {
@@ -146,6 +157,8 @@
   bind:name={playerName}
   {joined}
   isMultiplayer={IS_MULTIPLAYER}
+  isOnline={IS_ONLINE}
+  code={snap.code}
   host={snap.host}
   room={snap.room}
   myId={snap.myId}
@@ -154,6 +167,8 @@
   hasSave={snap.hasSave}
   netNote={snap.netNote}
   onJoin={handleJoin}
+  onCreate={handleCreate}
+  onEnter={handleEnter}
   onResume={() => ctrl.resumeSolo()}
   onStart={() => ctrl.startGame()}
   onSetBots={(n) => ctrl.setBots(n)}

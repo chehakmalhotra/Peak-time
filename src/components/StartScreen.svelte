@@ -8,6 +8,8 @@
     name = $bindable(''),
     joined = false,
     isMultiplayer = false,
+    isOnline = false,
+    code = '',
     host = true,
     room = null,
     myId = 'me',
@@ -16,6 +18,8 @@
     hasSave = false,
     netNote = '',
     onJoin,
+    onCreate,
+    onEnter,
     onResume,
     onStart,
     onSetBots,
@@ -29,7 +33,19 @@
     ),
   );
   const lobbyVisible = $derived(Boolean(room) && (joined || (host && isMultiplayer)));
-  const qrMarkup = $derived(host && isMultiplayer ? qrSvg(joinLink) : '');
+  const atHome = $derived(isOnline && !code); // online, and not in a room yet
+  const showLink = $derived(isMultiplayer && (host || isOnline));
+  const qrMarkup = $derived(showLink ? qrSvg(joinLink) : '');
+  let typedCode = $state('');
+  let copied = $state(false);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(joinLink);
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch {}
+  }
 </script>
 
 <main id="start" {hidden}>
@@ -51,7 +67,9 @@
       id="setup"
       onsubmit={(e) => {
         e.preventDefault();
-        onJoin(name);
+        if (!atHome) onJoin(name);
+        else if (typedCode.trim()) onEnter(name, typedCode);
+        else onCreate(name);
       }}
     >
       <label for="nm">
@@ -65,8 +83,30 @@
           bind:value={name}
         />
       </label>
+      {#if atHome}
+        <label for="code">
+          Got a code?
+          <input
+            type="text"
+            id="code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="ABCDE"
+            bind:value={typedCode}
+          />
+        </label>
+      {/if}
       <button class="go" id="play" type="submit">
-        {joined ? 'Change name' : isMultiplayer ? 'Join the game' : 'Play'}
+        {atHome
+          ? typedCode.trim()
+            ? 'Join the room'
+            : 'Create a room'
+          : joined
+            ? 'Change name'
+            : isMultiplayer
+              ? 'Join the game'
+              : 'Play'}
       </button>
       <button
         class="quiet"
@@ -137,10 +177,16 @@
             <p>The game starts when the host taps Start.</p>
           {/if}
         </div>
-        {#if host && isMultiplayer}
+        {#if showLink}
           <div class="qr">
-            {@html qrMarkup}
-            Friends on your Wi-Fi scan this or open<br /><b>{joinLink}</b>
+            {#if isOnline}
+              Send this link to your friends<br /><b>{joinLink}</b>
+              <button type="button" class="go" id="copy" onclick={copyLink}>{copied ? 'Copied' : 'Copy link'}</button>
+              {@html qrMarkup}
+            {:else}
+              {@html qrMarkup}
+              Friends on your Wi-Fi scan this or open<br /><b>{joinLink}</b>
+            {/if}
           </div>
         {/if}
       {/if}

@@ -22,6 +22,17 @@ const BOT_WAIT_MS = 700;
 
 /* global MULTIPLAYER */
 export const IS_MULTIPLAYER = typeof MULTIPLAYER !== 'undefined' && Boolean(MULTIPLAYER);
+/* global ONLINE */
+export const IS_ONLINE = IS_MULTIPLAYER && typeof ONLINE !== 'undefined' && Boolean(ONLINE);
+const ALIVE_EVERY_MS = 5000; // online, so the server can tell a locked phone from a player
+const RETRY_MS = 3000;
+const SILENT_MS = 8000; // the server speaks every second, so this long means a dead connection
+const GIVE_UP_MS = 120000;
+
+const cleanCode = (text) => {
+  const code = String(text || '').trim().replace(/\/+$/, '').split('/').pop().toUpperCase();
+  return /^[A-Z]{5}$/.test(code) ? code : '';
+};
 
 export const load = (key) => {
   try {
@@ -55,6 +66,11 @@ export function createController(onUpdate) {
   let lastSwap = 0;
   let resultsTimer = null;
   let statusOverride = null;
+  let code = IS_ONLINE ? cleanCode(location.pathname) : '';
+  let pendingName = null; // join with this name as soon as we're connected
+  let lastAlive = 0;
+  let lostAt = 0;
+  let lastHeard = 0;
 
   let secret = load('pid');
   if (!secret) {
@@ -81,6 +97,7 @@ export function createController(onUpdate) {
       me,
       online: new Set(online),
       joinLink,
+      code,
       netNote,
       replaced,
       hasSave,
@@ -98,9 +115,9 @@ export function createController(onUpdate) {
   const post = (path, data) =>
     fetch(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Id': secret },
+      headers: { 'Content-Type': 'application/json', 'X-Id': secret, 'X-Room': code },
       body: JSON.stringify(data),
-    }).catch(() => note('Can’t reach the game. Check you’re on the same Wi-Fi.'));
+    }).catch(() => note(IS_ONLINE ? 'Can’t reach the game. Check your internet.' : 'Can’t reach the game. Check you’re on the same Wi-Fi.'));
 
   function send(message) {
     return host ? handle(myId, message) : post('/do', message);
@@ -320,46 +337,187 @@ export function createController(onUpdate) {
   let timers = [];
   let es = null;
 
-  function start() {
-    if (IS_MULTIPLAYER) {
-      es = new EventSource('/events?id=' + secret);
-      es.onerror = () => {
-        if (shown != 'game') return note('Connecting…');
+  // ---------- connecting ----------
+
+  function becomeHost() {
+    if (!room) {
+      room = { phase: 'lobby', seats: [], bots: 1 };
+      share();
+    }
+    if (!IS_ONLINE) findLink();
+  }
+
+  function onMessage(m) {
+    if (m.t == 'hello') {
+      netNote = '';
+      lostAt = 0;
+      myId = m.me;
+      const restarted = m.v == 0 && room; // the server forgot the game, but we still have it
+      if (restarted) version = m.host ? version : 0;
+      else if (!m.host || !host || m.v >= version) take(m.data, m.v);
+      if (m.host && !host && !IS_ONLINE) setSoundOn(true); // at home only the host has music
+      host = m.host;
+      if (host) {
+        if (restarted) share();
+        becomeHost();
+      } else if (!room) note('Waiting for the host’s page to open.');
+      show();
+    } else if (m.t == 'host') {
+      // The old host went quiet and the server picked this browser to run the rules.
+      if (m.v >= version) take(m.data, m.v);
+      host = true;
+      turnKey = '';
+      becomeHost();
+      show();
+    } else if (m.t == 'guest') {
+      // We went quiet for too long and someone else is hosting now.
+      host = false;
+      take(m.data, m.v);
+      show();
+    } else if (m.t == 'state' && !host && m.v > version) {
+      take(m.data, m.v);
+      netNote = '';
+      show();
+    } else if (m.t == 'online') {
+      online = new Set(m.ids);
+      if (host && room && room.phase == 'lobby') emit();
+    } else if (m.t == 'do') handle(m.from, m.m);
+    else if (m.t == 'replaced') {
+      host = false;
+      es.close();
+      replaced = true;
+      emit({ event: 'replaced' });
+    }
+    if (pendingName && room) {
+      const name = pendingName;
+      pendingName = null;
+      if (seatOf(myId) < 0) send({ k: 'join', name });
+    }
+    if (IS_ONLINE && !replaced && Date.now() - lastAlive > ALIVE_EVERY_MS) {
+      lastAlive = Date.now();
+      post('/alive', {});
+    }
+    pulse();
+  }
+
+  function connect() {
+    if (es) es.close();
+    lastHeard = Date.now();
+    es = new EventSource('/events?id=' + secret + '&room=' + code);
+    es.onmessage = (e) => {
+      lastHeard = Date.now();
+      onMessage(JSON.parse(e.data));
+    };
+    es.onerror = () => {
+      if (shown != 'game') note(IS_ONLINE ? 'Connecting to the room…' : 'Connecting…');
+      else {
         statusOverride = 'Lost the connection. Trying again…';
         emit();
-      };
-      es.onmessage = (e) => {
-        const m = JSON.parse(e.data);
-        if (m.t == 'hello') {
-          netNote = '';
-          myId = m.me;
-          if (!host || m.v >= version || m.v == 0) take(m.data, m.v);
-          if (m.host && !host) setSoundOn(true);
-          host = m.host;
-          if (host) {
-            if (!room) {
-              room = { phase: 'lobby', seats: [], bots: 1 };
-              share();
-            }
-            findLink();
-          } else if (!room) note('Waiting for the host’s page to open.');
-          show();
-        } else if (m.t == 'state' && !host && m.v > version) {
-          take(m.data, m.v);
-          netNote = '';
-          show();
-        } else if (m.t == 'online') {
-          online = new Set(m.ids);
-          if (host && room && room.phase == 'lobby') emit();
-        } else if (m.t == 'do') handle(m.from, m.m);
-        else if (m.t == 'replaced') {
-          host = false;
-          es.close();
-          replaced = true;
-          emit({ event: 'replaced' });
-        }
-        pulse();
-      };
+      }
+      // The browser retries by itself unless the server turned it away.
+      if (IS_ONLINE && es.readyState == EventSource.CLOSED) setTimeout(reconnect, RETRY_MS);
+    };
+  }
+
+  // Connections can die without an error, above all when a phone sleeps or changes network.
+  function checkSilence(limit = SILENT_MS) {
+    if (!es || replaced || !code || es.readyState == EventSource.CLOSED) return;
+    if (Date.now() - lastHeard > limit) connect();
+  }
+  const onVisible = () => !document.hidden && checkSilence(2500);
+
+  async function reconnect() {
+    if (replaced || !code) return;
+    lostAt = lostAt || Date.now();
+    try {
+      const status = (await fetch('/info?room=' + code)).status;
+      if (status == 200) return connect();
+      if (status == 404) {
+        if (!room) return leaveRoom('That room doesn’t exist any more. Make a new one.');
+        // The server restarted. The host brings the room back, and everyone else waits for it.
+        if (host && (await askForRoom(code))) return connect();
+      }
+    } catch {}
+    if (Date.now() - lostAt > GIVE_UP_MS) return leaveRoom('That room has closed. Make a new one.');
+    setTimeout(reconnect, RETRY_MS);
+  }
+
+  async function askForRoom(wanted) {
+    const r = await fetch('/new', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Id': secret },
+      body: JSON.stringify(wanted ? { code: wanted } : {}),
+    });
+    return r.ok ? (await r.json()).code : '';
+  }
+
+  function goTo(newCode) {
+    code = newCode;
+    joinLink = code ? location.origin + '/' + code : '';
+    history.replaceState(null, '', '/' + code);
+  }
+
+  function leaveRoom(why) {
+    if (es) es.close();
+    es = null;
+    take(null, 0);
+    host = false;
+    shown = '';
+    statusOverride = null;
+    lostAt = 0;
+    setGameVisible(false);
+    stop();
+    goTo('');
+    netNote = why;
+    emit({ event: 'lobby' });
+  }
+
+  async function createRoom(name) {
+    pendingName = remember(name);
+    note('Making your room…');
+    try {
+      const made = await askForRoom();
+      if (!made) return note('Too many rooms are open right now. Try again in a minute.');
+      goTo(made);
+      connect();
+    } catch {
+      note('Can’t reach the game. Check your internet.');
+    }
+  }
+
+  async function enterRoom(name, text) {
+    const wanted = cleanCode(text);
+    if (!wanted) return note('A room code is 5 letters.');
+    pendingName = remember(name);
+    note('Looking for that room…');
+    try {
+      if ((await fetch('/info?room=' + wanted)).status != 200) return note('No room has that code. Check it with your host.');
+      goTo(wanted);
+      connect();
+    } catch {
+      note('Can’t reach the game. Check your internet.');
+    }
+  }
+
+  function remember(name) {
+    const cleaned = cleanName(name || 'DJ You');
+    store('pname', cleaned);
+    return cleaned;
+  }
+
+  function start() {
+    if (IS_ONLINE) {
+      host = false;
+      setSoundOn(true);
+      timers.push(setInterval(() => checkSilence(), 2000));
+      document.addEventListener('visibilitychange', onVisible);
+      if (code) {
+        goTo(code);
+        reconnect();
+      }
+      emit();
+    } else if (IS_MULTIPLAYER) {
+      connect();
       timers.push(setInterval(() => host && shown == 'lobby' && findLink(), 5000));
     } else {
       setSoundOn(true);
@@ -371,6 +529,7 @@ export function createController(onUpdate) {
 
   function destroy() {
     timers.forEach(clearInterval);
+    document.removeEventListener('visibilitychange', onVisible);
     if (resultsTimer) clearTimeout(resultsTimer);
     if (es) es.close();
     stop();
@@ -379,11 +538,9 @@ export function createController(onUpdate) {
   return {
     start,
     destroy,
-    join: (name) => {
-      const cleaned = cleanName(name || 'DJ You');
-      store('pname', cleaned);
-      send({ k: 'join', name: cleaned });
-    },
+    join: (name) => send({ k: 'join', name: remember(name) }),
+    createRoom,
+    enterRoom,
     send,
     startGame,
     toLobby,
