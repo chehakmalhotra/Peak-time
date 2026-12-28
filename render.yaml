@@ -1,0 +1,11 @@
+# Free hosting on render.com. See "Put it online" in README.md.
+services:
+  - type: web
+    name: peak-time
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: 'true' # nothing to install: web/ is already built
+    startCommand: python3 server.py --online
+    healthCheckPath: /
+    autoDeployTrigger: commit

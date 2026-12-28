@@ -1706,3 +1706,16 @@ dialog ul {
   margin: -10px -14px -10px -6px;
   font-size: 22px;
 }
+
+/* online rooms */
+#code {
+  text-transform: uppercase;
+  width: 150px;
+}
+#code::placeholder {
+  text-transform: none;
+}
+#copy {
+  width: 100%;
+  margin-block: 10px;
+}

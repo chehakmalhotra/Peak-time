@@ -15,7 +15,17 @@ Each night you send out your crew, one at a time. Dig for records, turn them int
 
 The game opens in your browser and makes you the host. Friends scan the QR code to join. Keep the window and your game tab open while you play.
 
-The server is meant for people you trust on your own Wi-Fi. Don't put it on the public internet.
+## Put it online
+
+This gives you a link that works from anywhere. Whoever taps **Create a room** hosts it and sends the room's link to friends.
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/chehakmalhotra/Peak-time) sets it up on their free plan, using `render.yaml`. After that, every change merged into `main` goes online by itself.
+
+- The free plan sleeps after 15 minutes without players. The next person to open it waits about a minute.
+- Merging a change restarts the server. Games in progress pause for a moment, then carry on.
+- Nothing is saved. A room is forgotten 10 minutes after everyone leaves.
+
+For any other host, run `python3 server.py --online` and set `PORT`. Without `--online` the server is only for your own Wi-Fi.
 
 ## Change something
 
