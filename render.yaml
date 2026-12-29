@@ -7,5 +7,5 @@ services:
     region: singapore
     buildCommand: 'true' # nothing to install: web/ is already built
     startCommand: python3 server.py --online
-    healthCheckPath: /
+    healthCheckPath: /health
     autoDeployTrigger: commit

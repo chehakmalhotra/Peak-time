@@ -4,7 +4,7 @@ Setup: python3 -m pip install -r requirements-dev.txt && python3 -m playwright i
 Run:   python3 tests/online.py
 """
 
-import json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import json, os, re, socket, subprocess, sys, time, urllib.error, urllib.request
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -86,6 +86,24 @@ def log(page):
     return page.evaluate("document.querySelector('#log').textContent")
 
 
+def stuck_browser():
+    me = {'X_Id': 'stuck-host-1'}
+    code = json.loads(call('/new', {}, **me)[1])['code']
+    c = socket.create_connection(('localhost', PORT))
+    c.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 2048)
+    c.sendall(f'GET /events?id=stuck-guest&room={code} HTTP/1.1\r\nHost: x\r\n\r\n'.encode())
+    time.sleep(0.5)
+    for v in range(1, 400):
+        call('/state', {'v': v, 'data': {'pad': 'z' * 50000}}, X_Room=code, **me)
+    for _ in range(16):  # long enough for the server to look for a new host
+        call('/alive', {}, X_Id='stuck-guest', X_Room=code)
+        time.sleep(0.5)
+        if call('/health')[0] != 200:
+            return False
+    c.close()
+    return True
+
+
 def main(browser):
     global server
     host = page_at(browser, URL, (1280, 760))
@@ -126,6 +144,8 @@ def main(browser):
     check(call('/new', {'code': code}, X_Id='x' * 16)[0] == 503, 'nobody can take over a room that exists')
     check(call('/new', [1], X_Id='x' * 16)[0] == 400 and call('/do', {'k': 'x' * 5000}, **stranger)[0] == 400, 'junk and oversized messages are refused')
     check(call('/server.py')[0] == 404 and call('/../server.py')[0] == 404, 'only the web folder is served')
+
+    check(stuck_browser(), 'a browser that stops reading cannot freeze the server')
 
     host.click('#startg')
     for p in (host, a, b):

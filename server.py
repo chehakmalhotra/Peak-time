@@ -6,7 +6,7 @@ One browser tab, the host, runs the rules. This serves the page and passes messa
   python3 server.py --online   On the internet: many rooms, each hosted by whoever made it.
 """
 
-import hashlib, json, os, queue, re, secrets, socket, sys, threading, time, webbrowser
+import hashlib, json, os, queue, re, secrets, socket, sys, threading, time, traceback, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -39,6 +39,14 @@ def pub(secret):
     return hashlib.sha256(secret.encode()).hexdigest()[:12]
 
 
+class Box(queue.Queue):
+    """Messages waiting for one browser. It is dead once that browser stops reading them."""
+
+    def __init__(self):
+        super().__init__(200)
+        self.dead = False
+
+
 class Room:
     def __init__(self, host=None):
         self.host = host  # public id of the host (online only)
@@ -52,10 +60,17 @@ class Room:
     def push(self, msg, host_only=False):
         for q, (_, h) in list(self.clients.items()):
             if h or not host_only:
-                try:
-                    q.put_nowait(msg)
-                except queue.Full:
-                    pass
+                self.send(q, msg)
+
+    def send(self, box, msg):
+        """Never waits: LOCK is held here, so waiting on one stuck browser would freeze every room."""
+        try:
+            box.put_nowait(msg)
+        except queue.Full:
+            box.dead = True  # hang up, and it gets the latest state when it reconnects
+            self.clients.pop(box, None)
+            if not self.clients:
+                self.empty_since = time.monotonic()
 
     def present(self):
         ids = {c for c, _ in self.clients.values()}
@@ -71,17 +86,16 @@ class Room:
             self.push({'t': 'online', 'ids': ids}, True)
 
     def enter(self, cid, host):
-        box = queue.Queue(200)
+        box = Box()
         if host:
-            for o, c in self.clients.items():
+            for o, c in list(self.clients.items()):
                 if c[1]:
                     c[1] = False
-                    if not o.full():
-                        o.put_nowait({'t': 'replaced'})
+                    self.send(o, {'t': 'replaced'})
         self.clients[box] = [cid, host]
         self.alive[cid] = time.monotonic()
         self.used = True
-        box.put({'t': 'hello', 'me': cid, 'host': host, 'v': self.v, 'data': self.data})
+        self.send(box, {'t': 'hello', 'me': cid, 'host': host, 'v': self.v, 'data': self.data})
         self.tell_online(True)
         return box
 
@@ -105,16 +119,15 @@ class Room:
         except (TypeError, KeyError):
             seats = []
         new = next((s for s in seats if s in here), here[0])
-        for q, c in self.clients.items():
+        for q, c in list(self.clients.items()):
             if c[1]:
                 c[1] = False
-                if not q.full():
-                    q.put_nowait({'t': 'guest', 'v': self.v, 'data': self.data})
+                self.send(q, {'t': 'guest', 'v': self.v, 'data': self.data})
         box = [q for q, c in self.clients.items() if c[0] == new][-1]  # their newest tab
         self.clients[box][1] = True
         self.host = new
         self.hostless_since = now
-        box.put({'t': 'host', 'v': self.v, 'data': self.data})
+        self.send(box, {'t': 'host', 'v': self.v, 'data': self.data})
         self.tell_online(True)
 
 
@@ -145,11 +158,14 @@ def housekeeping():
         now = time.monotonic()
         with LOCK:
             for code, r in list(ROOMS.items()):
-                if r.clients:
-                    r.tell_online()
-                    r.check_host()
-                elif now - r.empty_since > (EMPTY_AFTER if r.used else UNUSED_AFTER):
-                    del ROOMS[code]
+                try:  # trouble in one room must not stop the others
+                    if r.clients:
+                        r.tell_online()
+                        r.check_host()
+                    elif now - r.empty_since > (EMPTY_AFTER if r.used else UNUSED_AFTER):
+                        del ROOMS[code]
+                except Exception:
+                    traceback.print_exc()
 
 
 def lan_ip():
@@ -165,7 +181,7 @@ def lan_ip():
 
 class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
-    timeout = 60  # hang up on connections that say nothing
+    timeout = 120  # hang up on connections that say nothing (longer than the web host's proxy waits)
 
     def log_message(self, *a):
         pass
@@ -214,6 +230,12 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/js/mode.js':
             mode = 'const MULTIPLAYER = true;\nconst ONLINE = %s;\n' % ('true' if ONLINE else 'false')
             return self.out(200, mode.encode(), 'text/javascript')
+        if u.path == '/health':
+            # The web host restarts the server if this fails, so check that rooms still respond.
+            ok = LOCK.acquire(timeout=3)
+            if ok:
+                LOCK.release()
+            return self.json({}, 200 if ok else 503)
         if u.path == '/info':
             if not ONLINE:
                 return self.json({'url': 'http://%s:%d' % (lan_ip(), PORT)})
@@ -251,7 +273,7 @@ class H(BaseHTTPRequestHandler):
             self.send_header('X-Accel-Buffering', 'no')
             self.send_header('Connection', 'close')
             self.end_headers()
-            while True:
+            while not box.dead:
                 try:
                     m = box.get(timeout=1)
                 except queue.Empty:
@@ -313,7 +335,8 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 64
 
     def handle_error(self, *a):
-        pass
+        if not isinstance(sys.exc_info()[1], OSError):  # people disconnecting is normal
+            traceback.print_exc()
 
 
 def run_online():
